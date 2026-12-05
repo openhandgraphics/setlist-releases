@@ -17,7 +17,7 @@ import catalog_verify, playlist_history
 import conversation, task_progress, content_rating, hashlib, statistics
 
 ROOT=Path(getattr(sys,'_MEIPASS',Path(__file__).parent))
-VERSION='1.7.22'
+VERSION='1.7.23'
 DATA=Path(os.getenv('SETLIST_DATA',str(Path(os.getenv('LOCALAPPDATA',str(Path.home())))/'SetlistDesktop')))
 
 class Cancelled(Exception):pass
