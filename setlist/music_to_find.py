@@ -33,6 +33,11 @@ def validate(data):
                     any(not isinstance(row.get(k), str) for k in ('artist', 'title', 'original', 'note')) or
                     not row['title'].strip() or row.get('status') not in STATUSES):
                 raise ValueError('A saved song is invalid. The saved file has been left unchanged.')
+    deleted = data.get("deletedList")
+    if deleted is not None:
+        validate({"schema": 1, "lists": [deleted]})
+        if deleted["id"] in ids:
+            raise ValueError("Deleted checklist is also active. Saved data was left unchanged.")
     return data
 
 
@@ -90,6 +95,31 @@ class Store:
             raise ValueError('Choose a saved Music to Find list.')
         return item
 
+    def delete(self, key):
+        with self.lock:
+            data = self.read()
+            item = next((i for i in data['lists'] if i['id'] == key), None)
+            if item is None:
+                raise ValueError('Choose a saved Music to Find list.')
+            data['lists'].remove(item)
+            # One atomic document retains the latest deletion across restarts.
+            data['deletedList'] = item
+            self.write(data)
+            return copy.deepcopy(item)
+
+    def restore(self, key):
+        with self.lock:
+            data = self.read()
+            item = data.get('deletedList')
+            if item is None or item['id'] != key:
+                raise ValueError('That checklist is no longer available to undo.')
+            if len(data['lists']) >= 100:
+                raise ValueError('This profile already has 100 checklists. Delete one before restoring.')
+            data['lists'].append(item)
+            data.pop('deletedList')
+            self.write(data)
+            return copy.deepcopy(item)
+
     def checked(self, original, entries, coverage):
         with self.lock:
             data = self.read()
@@ -139,17 +169,32 @@ class Service:
         with self.lock:
             return dict(self.store.read(), job=copy.deepcopy(self.job))
 
+    def delete(self, key):
+        with self.lock:
+            if self.job['state'] == 'running':
+                raise ValueError('Stop the checklist check and wait for it to finish before deleting.')
+            item = self.store.delete(key)
+            if self.job.get('listId') == key:
+                self.job = {'state': 'idle', 'message': '', 'listId': None}
+            return item
+
+    def restore(self, key):
+        with self.lock:
+            if self.job['state'] == 'running':
+                raise ValueError('Wait for the checklist check to finish before undoing deletion.')
+            return self.store.restore(key)
+
     def stop(self):
         self.cancel.set()
         return True
 
     def start(self, key, root):
-        original = self.store.get(key)
         if not root or not Path(root).is_dir():
             raise ValueError('Connect your selected library folder before rechecking.')
         with self.lock:
             if self.job['state'] == 'running':
                 raise ValueError('A checklist check is already running.')
+            original = self.store.get(key)
             self.cancel.clear()
             self.job = dict(state='running', message='Reading the selected library folder.', listId=key)
 

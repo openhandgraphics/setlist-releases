@@ -17,7 +17,7 @@ import catalog_verify, playlist_history
 import conversation, task_progress, content_rating, hashlib, statistics
 
 ROOT=Path(getattr(sys,'_MEIPASS',Path(__file__).parent))
-VERSION='1.7.22'
+VERSION='1.7.23'
 DATA=Path(os.getenv('SETLIST_DATA',str(Path(os.getenv('LOCALAPPDATA',str(Path.home())))/'SetlistDesktop')))
 
 class Cancelled(Exception):pass
@@ -125,6 +125,8 @@ class App:
 
     def action(self,method,args):
         if method=='openYouTube':return youtube_window.open_search(args.get('url'))
+        if method=='deleteMusicToFind':return self.music_to_find.delete(args.get('id'))
+        if method=='restoreMusicToFind':return self.music_to_find.restore(args.get('id'))
         if method=='musicToFind':return self.music_to_find.info()
         if method=='previewMusicToFind':
             return {'rows':import_list.parse_text(args.get('text',''),args.get('order','title-artist'))}

@@ -141,3 +141,5 @@ html[data-theme="dark"] #findFeedback.error{color:#ffb5a3}
  .find-name-row{margin-top:6px}.find-preview{margin-top:7px;padding-top:6px}
  #findFeedback{margin:3px 0 6px;font-size:11px}.find-save-row>.hint{font-size:10px}
 }
+
+#findDeleteUndo,#findDeleteConfirm{padding:12px 16px;margin:10px 0;border:1px solid #b6cbd5;border-radius:10px;background:#f4f9fb}#findDeleteUndo small{display:block;margin-top:6px}#findDelete{white-space:nowrap;color:#963e3e}#findDeleteMessage{margin:0 0 10px}

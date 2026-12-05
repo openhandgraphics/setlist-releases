@@ -1,8 +1,11 @@
 # Setlist for Windows
 
-VirtualDJ playlist studio and app updates. The `website/` folder contains the existing website; `setlist/` contains the desktop source for **1.7.22**.
+VirtualDJ playlist studio and app updates. The `website/` folder contains the existing website; `setlist/` contains the desktop source for **1.7.23**.
 
 ## Desktop behavior
+
+Version 1.7.23 adds Delete checklist beside the Music to Find dropdown. Confirm the named checklist before removal; music files and exported playlists are unchanged. Undo restores the most recent deletion, including after restarting. Finish or stop an active recheck before deleting. Checklist writes remain atomic. This update uses Setlist.exe and the verified update manifest; no new full installer or Chrome companion update is included.
+
 
 Version 1.7.22 keeps Music to Find in a compact glass popup matching the playlist maker. The header and controls stay fixed while songs scroll, without a visible scrollbar. Song information, status and pill-shaped YouTube action stay together; the close icon is centered and content stays inside the rounded corners. Whole song lists can be pasted and previewed before saving. Spotify playlist URLs use the existing Spotify connection; standard text/URI link drops are supported, with a copy-link fallback for unsupported drag formats.
 
