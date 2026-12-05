@@ -125,6 +125,8 @@ class App:
 
     def action(self,method,args):
         if method=='openYouTube':return youtube_window.open_search(args.get('url'))
+        if method=='deleteMusicToFind':return self.music_to_find.delete(args.get('id'))
+        if method=='restoreMusicToFind':return self.music_to_find.restore(args.get('id'))
         if method=='musicToFind':return self.music_to_find.info()
         if method=='previewMusicToFind':
             return {'rows':import_list.parse_text(args.get('text',''),args.get('order','title-artist'))}

@@ -1,6 +1,7 @@
 'use strict';
 (function(){
  let lists=[],selected=null,checking=false,timer=null,rendered='';
+ let pendingDelete=null,deletedId=null,deleting=false;
  const dialog=$('findDialog');
  const date=value=>value?new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not checked yet';
  function paint(data){
@@ -11,6 +12,13 @@
   $('findSaved').hidden=!lists.length;$('findEmpty').hidden=Boolean(lists.length);
   $('findJob').textContent=data.job.message||'';$('findStop').hidden=!checking;
   $('findRecheck').disabled=checking||!selected;
+  $('findDelete').disabled=checking||!selected||deleting;
+  $('findDeleteYes').disabled=checking||deleting;
+  deletedId=data.deletedList?.id||null;
+  $('findDeleteUndo').hidden=!deletedId;
+  $('findDeletedName').textContent=deletedId?`Removed “${data.deletedList.name}”.`:'';
+  $('findUndoDelete').disabled=checking||deleting;
+  if(checking)cancelDelete();
   const item=lists.find(x=>x.id===selected);if(!item){rendered='';return;}
   const snapshot=JSON.stringify(item);if(snapshot===rendered)return;rendered=snapshot;
   $('findListTitle').textContent=item.name;
@@ -39,7 +47,30 @@
  $('navFind').onclick=()=>{setActiveNavigation('find');$('findView').hidden=false;if(!dialog.open)dialog.showModal();refresh();};
  $('findClose').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{clearTimeout(timer);if(dialog.contains($('notice')))noticeHome.after($('notice'));$('notice').hidden=true;setActiveNavigation(currentScreen);$('navFind').focus();});
- $('findListPicker').onchange=()=>{selected=$('findListPicker').value;refresh();};
+ $('findListPicker').onchange=()=>{cancelDelete();selected=$('findListPicker').value;refresh();};
+ function cancelDelete(){pendingDelete=null;$('findDeleteConfirm').hidden=true;}
+ $('findDelete').onclick=()=>{
+  const item=lists.find(x=>x.id===selected);if(!item||checking||deleting)return;
+  pendingDelete=item.id;
+  $('findDeleteMessage').textContent=`Delete “${item.name}”? Only this selected Music to Find checklist will be removed. Your music files and exported VirtualDJ playlists will not change. You can undo the most recent deletion.`;
+  $('findDeleteConfirm').hidden=false;$('findDeleteCancel').focus();
+ };
+ $('findDeleteCancel').onclick=()=>{cancelDelete();$('findDelete').focus();};
+ $('findDeleteYes').onclick=async()=>{
+  if(!pendingDelete||checking||deleting)return;
+  const id=pendingDelete;deleting=true;$('findDeleteYes').disabled=true;
+  try{await api('deleteMusicToFind',{id});cancelDelete();selected=null;rendered='';}
+  catch(error){notice(error.message);}
+  finally{deleting=false;await refresh();}
+ };
+ $('findUndoDelete').onclick=async()=>{
+  if(!deletedId||checking||deleting)return;
+  deleting=true;$('findUndoDelete').disabled=true;
+  try{const item=await api('restoreMusicToFind',{id:deletedId});selected=item.id;rendered='';cancelDelete();}
+  catch(error){notice(error.message);}
+  finally{deleting=false;await refresh();}
+ };
+ dialog.addEventListener('close',cancelDelete);
  const intake=SetlistFindIntake.install(document,api,feedback,async item=>{selected=item.id;$('findCreate').hidden=true;await refresh();});
  $('findNew').onclick=()=>{$('findCreate').hidden=false;intake.focus();};
  $('findCancelCreate').onclick=()=>{$('findCreate').hidden=true;intake.cancelRead();$('findNew').focus();};
